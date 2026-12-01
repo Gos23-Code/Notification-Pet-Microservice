@@ -1,4 +1,5 @@
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 
 /**
  * Forma mínima que debe tener CUALQUIER mensaje que llegue por Pub/Sub,
@@ -11,12 +12,19 @@ export interface DomainEvent<TPayload = Record<string, unknown>> {
   userId: string;
   payload?: TPayload;
   occurredAt?: string;
+  /**
+   * A quién va dirigido: USER (dueño) o VETERINARY (clínica, cuando el mensaje
+   * no trae userId y se usa el veterinaryId como destinatario).
+   */
+  recipientType?: 'USER' | 'VETERINARY';
 }
 
 export interface NotificationTemplate {
   title: string;
   message: string;
   type: NotificationType;
+  /** Microservicio que originó el evento (columna origin_app). Obligatorio en cada handler. */
+  originApp: OriginApp;
 }
 
 /**

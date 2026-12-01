@@ -14,7 +14,8 @@ export class SendNotificationUseCase {
       title: data.title,
       message: data.message,
       type: data.type,
-      sendAt: data.sendAt
+      sendAt: data.sendAt,
+      originApp: data.originApp ?? null
     });
 
     return await this.repository.create(notification);

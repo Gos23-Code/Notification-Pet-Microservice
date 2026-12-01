@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { NotificationRepository } from '@/infrastructure/database/supabase/Notification.Repository';
 import { SendNotificationUseCase } from '@/application/use-cases/SendNotification.Use-Case';
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 import { NotificationFiltersDTO } from '@/application/dtos/NotificationDTO';
 import { ListNotificationsUseCase } from '@/application/use-cases/ListNotification.Use-Case';
+import { requireUserId, unauthorizedResponse } from '@/infrastructure/auth/requireUser';
 
 const repository = new NotificationRepository();
 
@@ -28,13 +30,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body.originApp != null && !Object.values(OriginApp).includes(body.originApp)) {
+      return NextResponse.json(
+        { error: 'Invalid origin app: use MyAnimaLog or MyAnimaLogVet' },
+        { status: 400 }
+      );
+    }
+
     const sendUseCase = new SendNotificationUseCase(repository);
     const notification = await sendUseCase.execute({
       userId: body.userId,
       title: body.title,
       message: body.message,
       type: body.type,
-      sendAt: new Date(body.sendAt)
+      sendAt: new Date(body.sendAt),
+      originApp: body.originApp ?? null
     });
 
     return NextResponse.json(notification, { status: 201 });
@@ -50,15 +60,9 @@ export async function POST(request: NextRequest) {
 // ============================================
 export async function GET(request: NextRequest) {
   try {
+    // El userId sale del JWT (claim `sub`), no del query string.
+    const userId = await requireUserId(request);
     const searchParams = request.nextUrl.searchParams;
-    const userId = searchParams.get('userId');
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'User ID is required' },
-        { status: 400 }
-      );
-    }
 
     const filters: NotificationFiltersDTO = {
       type: searchParams.get('type') as NotificationType | undefined,
@@ -78,6 +82,8 @@ export async function GET(request: NextRequest) {
       notifications
     });
   } catch (error) {
+    const unauthorized = unauthorizedResponse(error);
+    if (unauthorized) return unauthorized;
     const errorMessage = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json({ error: errorMessage }, { status: 500 });
   }

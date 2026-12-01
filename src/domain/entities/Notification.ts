@@ -1,4 +1,5 @@
 import { NotificationType } from '../enums/NotificationType';
+import { OriginApp } from '../enums/OriginApp';
 
 export class Notification {
   constructor(
@@ -10,7 +11,8 @@ export class Notification {
     public read: boolean,
     public sendAt: Date,
     public readonly createdAt?: Date,
-    public updatedAt?: Date
+    public updatedAt?: Date,
+    public originApp?: OriginApp | null
   ) {}
 
   static create(props: {
@@ -19,6 +21,7 @@ export class Notification {
     message: string;
     type: NotificationType;
     sendAt: Date;
+    originApp?: OriginApp | null;
   }): Notification {
     return new Notification(
       crypto.randomUUID(),
@@ -27,7 +30,10 @@ export class Notification {
       props.message,
       props.type,
       false,
-      props.sendAt
+      props.sendAt,
+      undefined,
+      undefined,
+      props.originApp ?? null
     );
   }
 

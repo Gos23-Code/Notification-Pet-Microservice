@@ -1,0 +1,79 @@
+FAIL src/domain/enums/__test__/NotificationType.test.ts
+  ● NotificationType Enum › Values › should have exactly 7 notification types
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 7
+    Received length: 9
+    Received array:  ["PET_INVITATION", "VACCINE_DUE", "APPOINTMENT", "MEDICATION", "SHARED_ACCESS", "GENERAL", "REMINDER", "MEDICAL", "VETERINARY_ALERT"]
+
+    [0m [90m 15 |[39m     it([32m'should have exactly 7 notification types'[39m[33m,[39m () [33m=>[39m {
+     [90m 16 |[39m       [36mconst[39m values [33m=[39m [33mObject[39m[33m.[39mvalues([33mNotificationType[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 17 |[39m       expect(values)[33m.[39mtoHaveLength([35m7[39m)[33m;[39m
+     [90m    |[39m                      [31m[1m^[22m[39m
+     [90m 18 |[39m     })[33m;[39m
+     [90m 19 |[39m
+     [90m 20 |[39m     it([32m'should have correct keys'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.<anonymous> (src/domain/enums/__test__/NotificationType.test.ts:17:22)
+
+  ● NotificationType Enum › Values › should have correct keys
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+    @@ -4,6 +4,8 @@
+        "APPOINTMENT",
+        "MEDICATION",
+        "SHARED_ACCESS",
+        "GENERAL",
+        "REMINDER",
+    +   "MEDICAL",
+    +   "VETERINARY_ALERT",
+      ]
+
+    [0m [90m 20 |[39m     it([32m'should have correct keys'[39m[33m,[39m () [33m=>[39m {
+     [90m 21 |[39m       [36mconst[39m keys [33m=[39m [33mObject[39m[33m.[39mkeys([33mNotificationType[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 22 |[39m       expect(keys)[33m.[39mtoEqual([
+     [90m    |[39m                    [31m[1m^[22m[39m
+     [90m 23 |[39m         [32m'PET_INVITATION'[39m[33m,[39m
+     [90m 24 |[39m         [32m'VACCINE_DUE'[39m[33m,[39m
+     [90m 25 |[39m         [32m'APPOINTMENT'[39m[33m,[39m[0m
+
+      at Object.<anonymous> (src/domain/enums/__test__/NotificationType.test.ts:22:20)
+
+-----------------------------------------------|---------|----------|---------|---------|-------------------------
+File                                           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s       
+-----------------------------------------------|---------|----------|---------|---------|-------------------------
+All files                                      |   78.41 |    81.29 |   89.39 |   78.32 |                         
+ application/use-cases                         |   97.61 |    94.11 |     100 |   97.61 |                         
+  ListNotification.Use-Case.ts                 |     100 |    83.33 |     100 |     100 | 19                      
+  MarkNotification.Use-Case.ts                 |     100 |      100 |     100 |     100 |                         
+  SendNotification.Use-Case.ts                 |   95.83 |       95 |     100 |   95.83 | 37                      
+ domain/entities                               |     100 |      100 |     100 |     100 |                         
+  Notification.ts                              |     100 |      100 |     100 |     100 |                         
+ domain/enums                                  |     100 |      100 |     100 |     100 |                         
+  NotificationType.ts                          |     100 |      100 |     100 |     100 |                         
+ infrastructure/database/supabase              |      75 |    68.42 |   85.71 |   74.46 |                         
+  Notification.Repository.ts                   |   81.81 |    68.42 |   85.71 |   81.39 | 50,84,90,95,116,138-144 
+  client.ts                                    |       0 |      100 |     100 |       0 | 1-6                     
+ infrastructure/messaging/pubsub               |       0 |        0 |       0 |       0 |                         
+  DomainEventsSubscriber.ts                    |       0 |        0 |       0 |       0 | 2-123                   
+  PubSubClient.ts                              |       0 |        0 |       0 |       0 | 1-18                    
+ infrastructure/messaging/pubsub/eventHandlers |   96.34 |     90.4 |     100 |   96.25 |                         
+  calendarEvents.handlers.ts                   |     100 |    85.71 |     100 |     100 | 51,64                   
+  index.ts                                     |     100 |      100 |     100 |     100 |                         
+  medicalPetEvents.handlers.ts                 |   94.91 |    92.13 |     100 |   94.91 | 230-231,234-235,238-239 
+  petEvents.handlers.ts                        |     100 |       50 |     100 |     100 | 12-40                   
+  userEvents.handlers.ts                       |     100 |      100 |     100 |     100 |                         
+-----------------------------------------------|---------|----------|---------|---------|-------------------------
+Jest: Coverage for statements (78.41%) does not meet "global" threshold (80%)
+Jest: Coverage for lines (78.32%) does not meet "global" threshold (80%)
+
+Test Suites: 1 failed, 6 passed, 7 total
+Tests:       2 failed, 52 passed, 54 total
+Snapshots:   0 total
+Time:        9.678 s
+Ran all test suites.

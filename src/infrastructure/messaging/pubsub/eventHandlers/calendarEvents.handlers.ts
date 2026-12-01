@@ -1,4 +1,5 @@
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 import { CalendarEventPayload, DomainEvent, EventRegistry, NotificationTemplate } from '../types';
 
 /**
@@ -30,6 +31,7 @@ function buildPetCreatedTemplate(event: DomainEvent): NotificationTemplate | nul
     title: `📅 Evento agregado al calendario de mascota (${payload.petId})`,
     message: withLocation(`Cita control de ${payload.petId}: ${payload.title}`, payload),
     type: NotificationType.GENERAL,
+    originApp: OriginApp.MY_ANIMALOG,
   };
 }
 
@@ -41,6 +43,7 @@ function buildUserCreatedTemplate(event: DomainEvent): NotificationTemplate | nu
     title: `📅 Evento agregado al calendario de usuario (${payload.userId})`,
     message: withLocation(`Cita control de ${payload.userId}: ${payload.title}`, payload),
     type: NotificationType.GENERAL,
+    originApp: OriginApp.MY_ANIMALOG,
   };
 }
 
@@ -54,6 +57,7 @@ function buildUpdatedTemplate(event: DomainEvent): NotificationTemplate | null {
     title: '📅 Evento del calendario actualizado',
     message: withLocation(`Cita control de ${ownerId}: ${payload.title}`, payload),
     type: NotificationType.GENERAL,
+    originApp: OriginApp.MY_ANIMALOG,
   };
 }
 
@@ -67,7 +71,59 @@ function buildReminderTemplate(event: DomainEvent): NotificationTemplate | null 
     title: '⏰ Recordatorio de tu calendario',
     message: withLocation(`Cita control de ${ownerId}: ${payload.title}`, payload),
     type: NotificationType.GENERAL,
+    originApp: OriginApp.MY_ANIMALOG,
   };
+}
+
+// ============================================
+// Citas veterinarias (tema veterinary-appointments)
+// Todas van en GENERAL por el constraint de notification_type.
+// ============================================
+interface AppointmentPayload {
+  appointmentId?: string;
+  veterinaryName?: string;
+  petName?: string;
+  serviceName?: string;
+  startsAt?: string;
+  timezone?: string;
+  status?: string;
+  cancellationReason?: string | null;
+}
+
+function appointmentLabel(p: AppointmentPayload): string {
+  return `${p.serviceName ?? 'cita'} para ${p.petName ?? 'tu mascota'} en ${p.veterinaryName ?? 'la clínica'}`;
+}
+
+function appointmentWhen(p: AppointmentPayload): string {
+  if (!p.startsAt) return 'fecha pendiente';
+  return new Date(p.startsAt).toLocaleString('es-CO', {
+    timeZone: p.timezone ?? 'America/Bogota',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+function appointmentReason(p: AppointmentPayload): string {
+  return p.cancellationReason ? `. Motivo: ${p.cancellationReason}.` : '.';
+}
+
+/**
+ * Quién originó la acción de la cita. El destinatario es siempre la otra parte:
+ * si va a la clínica, la acción la hizo el dueño (MyAnimaLog); si va al dueño, la hizo la clínica.
+ */
+function appointmentOrigin(event: DomainEvent): OriginApp {
+  switch (event.eventType) {
+    case 'APPOINTMENT_CONFIRMED':
+    case 'APPOINTMENT_REJECTED':
+    case 'APPOINTMENT_COMPLETED':
+      return OriginApp.MY_ANIMALVET;
+    case 'APPOINTMENT_CANCELLED':
+    case 'APPOINTMENT_RESCHEDULED':
+      return event.recipientType === 'VETERINARY' ? OriginApp.MY_ANIMALOG : OriginApp.MY_ANIMALVET;
+    default:
+      // APPOINTMENT_REQUESTED (lo hace el dueño) y APPOINTMENT_REMINDER (sistema, para el dueño)
+      return OriginApp.MY_ANIMALOG;
+  }
 }
 
 export const calendarEventHandlers: EventRegistry = {
@@ -75,4 +131,74 @@ export const calendarEventHandlers: EventRegistry = {
   CALENDAR_USER_CREATED: buildUserCreatedTemplate,
   CALENDAR_EVENT_UPDATED: buildUpdatedTemplate,
   CALENDAR_EVENT_REMINDER: buildReminderTemplate,
+
+  APPOINTMENT_REQUESTED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '📨 Nueva solicitud de cita',
+      message: `Solicitud de ${appointmentLabel(p)} para el ${appointmentWhen(p)}. Confirma o rechaza la solicitud.`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_CONFIRMED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '✅ Cita confirmada',
+      message: `Tu ${appointmentLabel(p)} fue confirmada para el ${appointmentWhen(p)}.`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_REJECTED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '❌ Cita rechazada',
+      message: `Tu ${appointmentLabel(p)} del ${appointmentWhen(p)} fue rechazada${appointmentReason(p)}`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_CANCELLED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '🚫 Cita cancelada',
+      message: `La ${appointmentLabel(p)} del ${appointmentWhen(p)} fue cancelada${appointmentReason(p)}`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_RESCHEDULED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '🔁 Cita reprogramada',
+      message: `La ${appointmentLabel(p)} fue reprogramada para el ${appointmentWhen(p)}.`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_COMPLETED: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '✔️ Cita completada',
+      message: `La ${appointmentLabel(p)} del ${appointmentWhen(p)} fue marcada como atendida.`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
+
+  APPOINTMENT_REMINDER: (event) => {
+    const p = (event.payload ?? {}) as AppointmentPayload;
+    return {
+      title: '⏰ Recordatorio de cita',
+      message: `Tienes ${appointmentLabel(p)} el ${appointmentWhen(p)}.`,
+      type: NotificationType.GENERAL,
+      originApp: appointmentOrigin(event),
+    };
+  },
 };

@@ -48,6 +48,7 @@ export function startDomainEventsSubscriber(): void {
     });
 
     console.log(`[PubSub] Escuchando "${subscriptionName}"`);
+    console.log(`[PubSub] stream abierto para "${subscriptionName}"`);
   }
 }
 
@@ -56,6 +57,7 @@ async function handleMessage(
   sendUseCase: SendNotificationUseCase,
   subscriptionName: string
 ): Promise<void> {
+  console.log(`[PubSub][${subscriptionName}] mensaje recibido id=${message.id}`);
   try {
     // No todos los microservicios mandan la misma forma de mensaje: calendario
     // envuelve sus datos en `payload` y manda `userId` a nivel superior, pero
@@ -66,14 +68,28 @@ async function handleMessage(
     //    `ownerId` (mismo usuario, otro nombre) a nivel superior o del payload
     const raw = JSON.parse(message.data.toString('utf-8')) as Record<string, unknown>;
     const payload = (raw.payload as Record<string, unknown> | undefined) ?? raw;
-    const userId =
+    const ownerId =
       (raw.userId as string | undefined) ??
       (raw.ownerId as string | undefined) ??
       (payload.userId as string | undefined) ??
       (payload.ownerId as string | undefined);
     const eventType = raw.eventType as string;
+    const metadata = (raw.metadata as Record<string, unknown> | undefined) ?? {};
+    // Citas veterinarias: si el mensaje no trae userId, el destinatario es la
+    // clínica y su id es el veterinaryId (Calendar solo publica sin userId cuando
+    // el destinatario es la clínica).
+    const clinicId = eventType?.startsWith('APPOINTMENT_')
+      ? ((metadata.veterinaryId as string | undefined) ?? (payload.veterinaryId as string | undefined))
+      : undefined;
+    const userId = ownerId ?? clinicId;
 
-    const event: DomainEvent = { eventType, userId: userId ?? '', payload, occurredAt: raw.occurredAt as string | undefined };
+    const event: DomainEvent = {
+      eventType,
+      userId: userId ?? '',
+      payload,
+      occurredAt: raw.occurredAt as string | undefined,
+      recipientType: ownerId ? 'USER' : clinicId ? 'VETERINARY' : 'USER',
+    };
 
     if (!userId) {
       console.warn(`[PubSub][${subscriptionName}] evento sin userId, se descarta. id:`, message.id);
@@ -108,6 +124,7 @@ async function handleMessage(
       // margen de gracia: evita el falso "sendAt en el pasado" por el
       // desfase entre construir el DTO y validarlo en el use case
       sendAt: new Date(Date.now() + 2000),
+      originApp: template.originApp,
     });
 
     console.log(

@@ -1,4 +1,5 @@
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 import { DomainEvent, EventRegistry, NotificationTemplate } from '../types';
 
 /**
@@ -17,7 +18,7 @@ function petLabel(event: DomainEvent): string {
 }
 
 function buildTemplate(title: string, message: string, type: NotificationType): NotificationTemplate {
-  return { title, message, type };
+  return { title, message, type, originApp: OriginApp.MY_ANIMALOG };
 }
 
 export const petEventHandlers: EventRegistry = {

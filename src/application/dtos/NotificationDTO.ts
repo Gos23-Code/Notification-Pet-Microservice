@@ -1,4 +1,5 @@
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 
 export interface SendNotificationDTO {
   userId: string;
@@ -6,6 +7,7 @@ export interface SendNotificationDTO {
   message: string;
   type: NotificationType;
   sendAt: Date;
+  originApp?: OriginApp | null;
 }
 
 export interface NotificationFiltersDTO {

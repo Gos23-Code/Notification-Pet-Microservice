@@ -1,6 +1,7 @@
 import { INotificationRepository, NotificationFilters } from '@/domain/interfaces/INotificationRepository';
 import { Notification } from '@/domain/entities/Notification';
 import { NotificationType } from '@/domain/enums/NotificationType';
+import { OriginApp } from '@/domain/enums/OriginApp';
 import { supabase } from './client';
 
 interface SupabaseNotificationResponse {
@@ -13,6 +14,7 @@ interface SupabaseNotificationResponse {
   send_at: string;
   created_at: string;
   updated_at: string;
+  origin_app: OriginApp | null;
 }
 
 export class NotificationRepository implements INotificationRepository {
@@ -26,7 +28,8 @@ export class NotificationRepository implements INotificationRepository {
         message: notification.message,
         notification_type: notification.type,
         read: notification.read,
-        send_at: notification.sendAt.toISOString()
+        send_at: notification.sendAt.toISOString(),
+        origin_app: notification.originApp ?? null
       })
       .select()
       .single();
@@ -155,7 +158,8 @@ export class NotificationRepository implements INotificationRepository {
       data.read,
       new Date(data.send_at),
       data.created_at ? new Date(data.created_at) : undefined,
-      data.updated_at ? new Date(data.updated_at) : undefined
+      data.updated_at ? new Date(data.updated_at) : undefined,
+      data.origin_app ?? null
     );
   }
 }

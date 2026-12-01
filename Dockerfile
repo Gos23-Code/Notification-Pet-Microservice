@@ -15,11 +15,11 @@ COPY . .
 # env vars aunque sea falso — el valor real lo pone docker-compose en runtime
 # vía env_file, y como no son NEXT_PUBLIC no quedan inlineados en el bundle.
 ARG NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co
-ARG SUPABASE_SERVICE_ROLE_KEY=placeholder-service-role-key
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
-ENV SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY
 
-RUN npm run build
+# La clave de servicio va solo en este comando (no en ARG/ENV), para que no quede
+# guardada en la imagen. Es un valor falso: el real llega en runtime.
+RUN SUPABASE_SERVICE_ROLE_KEY=placeholder-service-role-key npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
